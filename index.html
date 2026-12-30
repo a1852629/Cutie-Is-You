@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#24372f">
-  <title>Birthday Is You — A puzzle for Liana</title>
+  <title>Cutie Is You — A puzzle for Liana</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">✦</span><span>BIRTHDAY IS YOU</span></div>
+      <div class="brand"><span class="brand-mark">✦</span><span>CUTIE IS YOU</span></div>
       <div class="top-actions">
         <button id="restartBtn" class="small-button" type="button">↻ Restart level</button>
       </div>
@@ -21,7 +21,7 @@
       <h1>Happy birthday,<br><span>Liana!</span></h1>
       <p class="intro-copy">The rules have gone a little wonky. Move the word tiles, change how the world works, and find your way to the birthday surprise.</p>
       <button id="startBtn" class="primary-button" type="button">Start playing <span>→</span></button>
-      <p class="microcopy">Best played with your finger, mouse or arrow keys.</p>
+      <p class="microcopy">Swipe on the board, or use the arrow keys.</p>
     </section>
 
     <section class="game-wrap hidden" id="gameWrap">
@@ -30,7 +30,7 @@
           <p class="eyebrow" id="levelNumber">LEVEL 01</p>
           <h2 id="levelTitle">A new rule</h2>
         </div>
-        <div class="level-count" id="levelCount">1 / 3</div>
+        <div class="level-count" id="levelCount">1 / 4</div>
       </div>
       <div class="board-frame">
         <div id="board" class="board" role="application" aria-label="Puzzle board"></div>
@@ -42,13 +42,14 @@
           <button class="move down" data-dir="down" aria-label="Move down">▼</button>
           <button class="move right" data-dir="right" aria-label="Move right">▶</button>
         </div>
-        <div class="control-hint"><b>Move:</b> arrow keys / WASD / buttons<br><b>Undo:</b> Z or ↶</div>
+        <div class="control-hint"><b>Move:</b> swipe / arrow keys / WASD<br><b>Undo:</b> Z &nbsp; <b>Restart:</b> R</div>
         <button id="undoBtn" class="undo-button" type="button">↶ Undo</button>
       </div>
       <div class="status" id="status" aria-live="polite">Push the word tiles to change the rules.</div>
     </section>
 
     <section class="complete hidden" id="complete">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
       <div class="sparkle">✦ ✧ ✦</div>
       <p class="eyebrow">ALL PUZZLES SOLVED</p>
       <h1>LIANA<br><span>IS WIN!</span></h1>
