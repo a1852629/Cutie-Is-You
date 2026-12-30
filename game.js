@@ -1,64 +1,67 @@
 const SIZE = 9;
 
-const NOUNS = ["RAT", "WALL", "ROCK", "CAKE", "LIANA"];
+const NOUNS = ["CUTIE", "WALL", "CAKE", "LIANA", "STAR", "SWEET", "COOL"];
 const PROPERTIES = ["YOU", "STOP", "PUSH", "WIN"];
 
 // Level maps: 9 rows of 9 cells.
 //   .          empty
 //   UPPERCASE  a word tile
-//   lowercase  an object (rat, wall, rock, cake, liana)
+//   lowercase  an object (cutie, wall, cake, liana, star, sweet, cool)
 // Words on the board edge cannot be pushed off it, so a rule in a corner is
 // permanent, and a word in an edge column can only slide along that column.
 const levels = [
   {
     title: "Cross the wall",
+    compliment: ["YOU", "ARE", "A", "STAR"],
     map: `
-      RAT   IS    YOU   .     .     WALL  .     .     .
+      CUTIE IS    YOU   .     .     WALL  .     .     .
       .     .     .     .     .     IS    .     .     .
       .     .     .     .     .     STOP  .     .     .
-      .     .     .     rat   .     .     .     .     .
+      .     .     .     cutie .     .     .     .     .
       wall  wall  wall  wall  wall  wall  wall  wall  wall
       .     .     .     .     .     .     .     .     .
-      .     .     .     CAKE  .     .     .     .     .
+      .     .     .     STAR  .     .     .     .     .
       .     .     .     .     .     .     .     .     .
-      .     .     .     .     WIN   .     .     cake  .`
+      .     .     .     .     WIN   .     .     star  .`
   },
   {
     title: "Bake a cake",
+    compliment: ["YOU", "ARE", "SWEET"],
     map: `
-      RAT   IS    YOU   .     .     .     CAKE  IS    WIN
+      CUTIE IS    YOU   .     .     .     CAKE  IS    WIN
       .     .     .     .     .     wall  wall  wall  wall
-      .     .     .     .     .     rock  .     .     .
-      .     ROCK  .     .     .     wall  .     CAKE  .
+      .     .     .     .     .     sweet .     .     .
+      .     SWEET .     .     .     wall  .     CAKE  .
       .     IS    .     .     .     wall  .     .     .
       .     STOP  .     .     .     wall  .     .     .
-      .     .     .     rat   .     wall  wall  wall  wall
+      .     .     .     cutie .     wall  wall  wall  wall
       .     .     .     .     .     .     .     .     .
       WALL  IS    STOP  .     .     .     .     .     .`
   },
   {
     title: "A different point of view",
+    compliment: ["YOU", "ARE", "COOL"],
     map: `
       WALL  IS    STOP  .     .     .     .     .     .
       wall  wall  wall  wall  wall  .     .     .     .
       .     .     .     .     wall  .     .     .     .
-      .     IS    ROCK  .     wall  CAKE  IS    .     .
+      .     IS    COOL  .     wall  CAKE  IS    .     .
       .     .     .     .     wall  .     .     .     .
-      .     RAT   IS    YOU   wall  .     .     .     rock
-      .     .     .     rat   wall  .     .     .     .
+      .     CUTIE IS    YOU   wall  .     .     .     cool
+      .     .     .     cutie wall  .     .     .     .
       .     .     .     .     wall  .     .     WIN   .
       cake  .     .     .     wall  .     .     .     .`
   },
   {
     title: "One last rule",
     map: `
-      RAT   IS    YOU   .     .     wall  .     .     .
+      CUTIE IS    YOU   .     .     wall  .     .     .
       .     .     .     .     .     wall  .     .     .
       .     .     .     LIANA .     wall  .     .     .
       .     .     .     .     .     wall  .     .     .
       WALL  IS    STOP  .     .     wall  .     .     .
       .     .     .     .     .     wall  .     .     .
-      .     .     rat   .     .     wall  .     .     .
+      .     .     cutie .     .     wall  .     .     .
       .     .     .     .     .     wall  .     .     .
       .     .     .     .     .     wall  .     .     WIN`
   }
@@ -232,8 +235,9 @@ function say(message) {
 
 // Rows of assets/sprites.png. Each row holds three wobble frames.
 const SPRITES = [
-  "rat", "wall", "rock", "cake", "liana",
-  "RAT", "WALL", "ROCK", "CAKE", "LIANA", "IS", "YOU", "STOP", "PUSH", "WIN"
+  "cutie", "wall", "cake", "liana", "star", "sweet", "cool",
+  "CUTIE", "WALL", "CAKE", "LIANA", "STAR", "SWEET", "COOL",
+  "IS", "ARE", "A", "YOU", "STOP", "PUSH", "WIN"
 ];
 
 function setSprite(element, name) {
@@ -283,15 +287,35 @@ function render() {
   state.entities.forEach((entity, i) => {
     place(pieces.entities[i], entity, entity.name.toLowerCase());
     const you = is(entity.name, "YOU");
-    const flip = entity.name === "RAT" && facing < 0;
+    const flip = entity.name === "CUTIE" && facing < 0;
     pieces.entities[i].className = `piece${you ? " is-you" : ""}${flip ? " flip" : ""}`;
   });
+}
+
+// Shows the level's compliment in word tiles, with its object underneath.
+function showCompliment(compliment) {
+  say(`${compliment.join(" ")}!`);
+  const banner = document.createElement("div");
+  banner.className = "banner";
+  const addSprite = (parent, name) => {
+    const sprite = document.createElement("div");
+    sprite.className = "sprite";
+    setSprite(sprite, name);
+    parent.appendChild(sprite);
+  };
+  const line = document.createElement("div");
+  line.className = "banner-words";
+  compliment.forEach((name) => addSprite(line, name));
+  banner.appendChild(line);
+  addSprite(banner, compliment[compliment.length - 1].toLowerCase());
+  boardEl.appendChild(banner);
 }
 
 function winLevel() {
   completed = true;
   const last = levelIndex === levels.length - 1;
-  say(last ? "LIANA IS WIN!" : "Level complete!");
+  if (last) say("LIANA IS WIN!");
+  else showCompliment(levels[levelIndex].compliment);
   window.setTimeout(() => {
     if (!last) {
       makeLevel(levelIndex + 1);
@@ -301,7 +325,7 @@ function winLevel() {
     $("complete").classList.remove("hidden");
     window.scrollTo(0, 0);
     confetti();
-  }, last ? 1400 : 800);
+  }, last ? 1400 : 2600);
 }
 
 function confetti() {

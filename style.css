@@ -37,8 +37,13 @@ h2{margin:5px 0 0;font-size:clamp(20px,4vw,26px);line-height:1.2}
 .piece.is-you{z-index:4}
 .piece.dim{opacity:.55}
 .piece.flip .sprite{transform:scaleX(-1)}
-.sprite{display:block;width:100%;height:100%;background:url(assets/sprites.png) 0 0/300% 1500% no-repeat;image-rendering:pixelated;animation:wobble .6s step-end infinite}
+.sprite{display:block;width:100%;height:100%;background:url(assets/sprites.png) 0 0/300% 2100% no-repeat;image-rendering:pixelated;animation:wobble .6s step-end infinite}
 @keyframes wobble{0%{background-position-x:0}33.33%{background-position-x:50%}66.66%{background-position-x:100%}}
+.banner{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;background:rgba(8,9,13,.88);animation:appear .3s .35s ease-out both}
+.banner-words{display:flex;justify-content:center;gap:2%;width:100%}
+.banner-words .sprite{width:19%;height:auto;aspect-ratio:1/1}
+.banner>.sprite{width:30%;height:auto;aspect-ratio:1/1}
+@keyframes appear{from{opacity:0;transform:scale(.92)}}
 .sprite-row{display:flex;justify-content:center;gap:18px}
 .sprite-row .sprite{width:72px;height:72px}
 
@@ -64,4 +69,4 @@ footer{text-align:center;padding-top:12px;margin-top:auto;color:var(--muted);fon
 .confetti i{position:absolute;top:-14px;width:9px;height:9px;animation:fall 3s linear both}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @media(max-width:480px){.game-wrap{padding-top:12px}.control-hint{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.sprite{animation:none}.piece{transition:none}.confetti{display:none}}
+@media(prefers-reduced-motion:reduce){.sprite{animation:none}.piece{transition:none}.confetti{display:none}.banner{animation:none}}
