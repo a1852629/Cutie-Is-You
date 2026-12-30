@@ -1,159 +1,312 @@
-const SIZE=9;
-const levels=[
- {title:"A new rule",instruction:"Make BABA IS YOU, then reach the flag. Push the word tiles into a line to bring yourself into the game.",map:[
- "#########",
- "#.......#",
- "#..B....#",
- "#..A....#",
- "#..B....#",
- "#.......#",
- "#..IS...#",
- "#..YOU..#",
- "#..@..F.#"]},
- {title:"Cake situation",instruction:"The cake is blocked by a sleepy wall of words. Make CAKE IS WIN to finish this level. You can push more than one tile at a time.",map:[
- "#########",
- "#.......#",
- "#.C.....#",
- "#.A.....#",
- "#.K.....#",
- "#.E.....#",
- "#.IS....#",
- "#.WIN..F#",
- "#..@....#"]},
- {title:"The birthday surprise",instruction:"One last puzzle! Make LIANA IS WIN. Then step onto the flag to claim your birthday surprise.",map:[
- "#########",
- "#.......#",
- "#.L.....#",
- "#.I.....#",
- "#.A.....#",
- "#.N.....#",
- "#.A.....#",
- "#.IS.WIN#",
- "#..@..F.#"]}
+const SIZE = 9;
+
+// Each level is a small rule-manipulation puzzle. Words and objects are
+// deliberately placed so the route to the cake is blocked until a rule changes.
+const levels = [
+  {
+    title: "Cross the wall",
+    player: [2, 5],
+    words: [
+      ["RAT", 1, 1], ["IS", 2, 1], ["YOU", 3, 1],
+      ["WALL", 1, 3], ["IS", 2, 3], ["STOP", 3, 3],
+      ["CAKE", 1, 7], ["IS", 2, 7], ["WIN", 3, 7]
+    ],
+    entities: [
+      ...Array.from({ length: 7 }, (_, i) => ["WALL", 4, i + 1]),
+      ["CAKE", 7, 2]
+    ]
+  },
+  {
+    title: "Move the rock",
+    player: [3, 5],
+    words: [
+      ["RAT", 1, 1], ["IS", 2, 1], ["YOU", 3, 1],
+      ["WALL", 5, 1], ["IS", 6, 1], ["STOP", 7, 1],
+      ["ROCK", 1, 3], ["IS", 2, 3], ["STOP", 3, 3],
+      ["PUSH", 3, 4],
+      ["CAKE", 1, 7], ["IS", 2, 7], ["WIN", 3, 7]
+    ],
+    entities: [
+      ["WALL", 4, 2], ["WALL", 5, 2], ["WALL", 6, 2], ["WALL", 7, 2],
+      ["WALL", 4, 3], ["WALL", 6, 3], ["WALL", 7, 3],
+      ["WALL", 6, 5], ["WALL", 7, 5],
+      ["ROCK", 5, 4], ["CAKE", 7, 4]
+    ]
+  },
+  {
+    title: "The birthday rule",
+    player: [2, 5],
+    words: [
+      ["RAT", 1, 1], ["IS", 2, 1], ["YOU", 3, 1],
+      ["WALL", 1, 3], ["IS", 2, 3], ["STOP", 3, 3],
+      ["CAKE", 5, 3], ["IS", 6, 3], ["STOP", 7, 3],
+      ["WIN", 7, 4]
+    ],
+    entities: [
+      ...Array.from({ length: 7 }, (_, i) => ["WALL", 4, i + 1]),
+      ["CAKE", 5, 7]
+    ]
+  }
 ];
-const wordInfo={B:["BABA","noun"],A:["IS","verb"],"I":["IS","verb"],S:["IS","verb"],Y:["YOU","property"],O:["YOU","property"],U:["YOU","property"],C:["CAKE","noun"],K:["CAKE","noun"],E:["CAKE","noun"],W:["WIN","property"],N:["WIN","property"],L:["LIANA","noun"]};
-// Levels are built from readable word objects; map glyphs are converted below.
-let levelIndex=0, board=[], player={x:3,y:8}, history=[], sound=false, completed=false;
-const $=id=>document.getElementById(id);
-const boardEl=$("board");
-function makeLevel(index){
- levelIndex=index; history=[]; completed=false;
- const raw=levels[index].map;
- board=Array.from({length:SIZE},()=>Array(SIZE).fill(null));
- player={x:1,y:1};
- for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++){
-   const ch=raw[y][x];
-   if(ch==="#") board[y][x]={type:"wall"};
-   else if(ch==="@") player={x,y};
-   else if(ch==="F") board[y][x]={type:"flag"};
- }
- // Deliberately arranged word tiles for each puzzle.
- const layouts=[
-   [["BABA",2,2,"noun"],["IS",2,3,"verb"],["YOU",2,4,"property"]],
-   [["CAKE",2,2,"noun"],["IS",2,3,"verb"],["WIN",2,4,"property"]],
-   [["LIANA",2,2,"noun"],["IS",2,3,"verb"],["WIN",2,4,"property"]]
- ];
- for(const [text,x,y,kind] of layouts[index]) board[y][x]={type:"word",text,kind};
- // Add a few movable decoy words to make each level a small rearrangement puzzle.
- const extras=[
-   [["ROCK",5,2,"noun"],["IS",5,3,"verb"],["PUSH",5,4,"property"]],
-   [["WALL",5,2,"noun"],["IS",5,3,"verb"],["STOP",5,4,"property"]],
-   [["BIRTHDAY",5,2,"noun"],["IS",5,3,"verb"],["YOU",5,4,"property"]]
- ];
- for(const [text,x,y,kind] of extras[index]) board[y][x]={type:"word",text,kind};
- $("levelNumber").textContent=`LEVEL 0${index+1}`;
- $("levelTitle").textContent=levels[index].title;
- $("levelCount").textContent=`${index+1} / 3`;
- $("instruction").textContent=levels[index].instruction;
- $("status").textContent="Push the word tiles. Build a valid rule to change the world.";
- render();
+
+let levelIndex = 0;
+let words = [];
+let entities = [];
+let player = { x: 1, y: 1 };
+let history = [];
+let completed = false;
+
+const $ = (id) => document.getElementById(id);
+const boardEl = $("board");
+
+function makeLevel(index) {
+  levelIndex = index;
+  const level = levels[index];
+  history = [];
+  completed = false;
+  player = { x: level.player[0], y: level.player[1] };
+  words = level.words.map(([text, x, y], id) => ({ id, text, x, y }));
+  entities = level.entities.map(([name, x, y], id) => ({ id, name, x, y }));
+
+  $("levelNumber").textContent = `LEVEL 0${index + 1}`;
+  $("levelTitle").textContent = level.title;
+  $("levelCount").textContent = `${index + 1} / ${levels.length}`;
+  say("Push the word tiles to change the rules.");
+  render();
 }
-function cloneState(){return {board:board.map(row=>row.map(c=>c?{...c}:null)),player:{...player}}}
-function restore(s){board=s.board.map(r=>r.map(c=>c?{...c}:null));player={...s.player};render()}
-function wordsAt(x,y){return board[y][x]&&board[y][x].type==="word"}
-function ruleExists(noun,verb,property){
- for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
-  if(board[y][x]?.text===noun){
-   if(x+2<SIZE&&board[y][x+1]?.text===verb&&board[y][x+2]?.text===property)return true;
-   if(y+2<SIZE&&board[y+1][x]?.text===verb&&board[y+2][x]?.text===property)return true;
+
+function cloneState() {
+  return {
+    words: words.map((word) => ({ ...word })),
+    entities: entities.map((entity) => ({ ...entity })),
+    player: { ...player }
+  };
+}
+
+function restoreState(state) {
+  words = state.words.map((word) => ({ ...word }));
+  entities = state.entities.map((entity) => ({ ...entity }));
+  player = { ...state.player };
+  render();
+}
+
+function wordAt(x, y) {
+  return words.find((word) => word.x === x && word.y === y);
+}
+
+function entityAt(x, y) {
+  return entities.find((entity) => entity.x === x && entity.y === y);
+}
+
+function activeRules() {
+  const rules = [];
+  for (const word of words) {
+    if (word.text === "IS") continue;
+    const rightIs = wordAt(word.x + 1, word.y);
+    const rightProperty = wordAt(word.x + 2, word.y);
+    const downIs = wordAt(word.x, word.y + 1);
+    const downProperty = wordAt(word.x, word.y + 2);
+
+    if (rightIs?.text === "IS" && rightProperty) {
+      rules.push([word.text, rightProperty.text]);
+    }
+    if (downIs?.text === "IS" && downProperty) {
+      rules.push([word.text, downProperty.text]);
+    }
   }
- }
- return false;
+  return rules;
 }
-function activeRules(){
- const rules=[];
- for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
-  for(const [dx,dy] of [[1,0],[0,1]]){
-   const a=board[y][x],b=board[y+dy]?.[x+dx],c=board[y+2*dy]?.[x+2*dx];
-   if(a?.type==="word"&&b?.type==="word"&&c?.type==="word"&&b.text==="IS")rules.push([a.text,c.text]);
+
+function hasRule(noun, property) {
+  return activeRules().some(([subject, quality]) => subject === noun && quality === property);
+}
+
+function isInside(x, y) {
+  return x > 0 && y > 0 && x < SIZE - 1 && y < SIZE - 1;
+}
+
+// Build a push plan first. Nothing moves if any part of a word/object chain
+// would hit the board edge or an object with STOP.
+function planPush(x, y, dx, dy, moves, visiting = new Set()) {
+  if (!isInside(x, y)) return false;
+  const key = `${x},${y}`;
+  if (visiting.has(key)) return false;
+  visiting.add(key);
+
+  const word = wordAt(x, y);
+  const entity = entityAt(x, y);
+
+  if (word) {
+    if (!planPush(x + dx, y + dy, dx, dy, moves, visiting)) return false;
+    moves.push({ type: "word", item: word });
+    return true;
   }
- }
- return rules;
-}
-function hasRule(noun,prop){return activeRules().some(r=>r[0]===noun&&r[1]===prop)}
-function move(dx,dy){
- if($("gameWrap").classList.contains("hidden")||completed)return;
- const nx=player.x+dx,ny=player.y+dy;
- if(nx<0||ny<0||nx>=SIZE||ny>=SIZE)return;
- if(board[ny][nx]?.type==="wall"){say("That wall isn't going anywhere. Try changing the rules.");return}
- history.push(cloneState());
- if(board[ny][nx]?.type==="word"){
-  const chain=[];let cx=nx,cy=ny;
-  while(cx>=0&&cy>=0&&cx<SIZE&&cy<SIZE&&board[cy][cx]?.type==="word"){
-   chain.push([cx,cy]);cx+=dx;cy+=dy;
+
+  if (entity) {
+    if (hasRule(entity.name, "PUSH")) {
+      const nextEntity = entityAt(x + dx, y + dy);
+      if (nextEntity && !hasRule(nextEntity.name, "PUSH")) return false;
+      if (!planPush(x + dx, y + dy, dx, dy, moves, visiting)) return false;
+      moves.push({ type: "entity", item: entity });
+      return true;
+    }
+    if (hasRule(entity.name, "STOP")) return false;
   }
-  if(cx<0||cy<0||cx>=SIZE||cy>=SIZE||board[cy][cx]?.type==="wall"){
-   history.pop();say("No room to push those words.");return;
+
+  return true;
+}
+
+function move(dx, dy) {
+  if ($("gameWrap").classList.contains("hidden") || completed) return;
+  if (!hasRule("RAT", "YOU")) {
+    say("RAT IS YOU is not active. Restart the level to try again.");
+    return;
   }
-  for(let i=chain.length-1;i>=0;i--){const [x,y]=chain[i];board[y+dy][x+dx]=board[y][x];board[y][x]=null}
- }
- player={x:nx,y:ny};
- const rules=activeRules();
- const isYou=rules.some(r=>r[0]==="BABA"&&r[1]==="YOU")||rules.some(r=>r[0]==="LIANA"&&r[1]==="YOU");
- if(!isYou&&levelIndex===0){say("You moved! Build BABA IS YOU to activate the player rule.");}
- else if(!isYou&&levelIndex===2){say("Almost there — make LIANA IS YOU, then find the flag.");}
- else say("Nice move. Keep experimenting with the rules.");
- render();
- const target=levelIndex===0?"BABA":levelIndex===1?"CAKE":"LIANA";
- if(hasRule(target,"WIN")&&(levelIndex!==0) && board[player.y][player.x]?.type==="flag")winLevel();
- if(levelIndex===0&&hasRule("BABA","YOU")&&board[player.y][player.x]?.type==="flag")winLevel();
- if(levelIndex===2&&hasRule("LIANA","WIN")&&board[player.y][player.x]?.type==="flag")winLevel();
-}
-function say(t){$("status").textContent=t}
-function render(){
- boardEl.innerHTML="";
- const rules=activeRules();
- $("status").dataset.rules=rules.map(r=>r.join(" IS ")).join(" · ");
- for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
-  const cell=document.createElement("div");cell.className="cell";
-  const obj=board[y][x];
-  if(obj?.type==="wall")cell.classList.add("wall");
-  if(obj?.type==="word"){
-   const w=document.createElement("div");w.className=`word ${obj.kind}`;w.textContent=obj.text;cell.appendChild(w);
+
+  const nx = player.x + dx;
+  const ny = player.y + dy;
+  if (!isInside(nx, ny)) return;
+
+  const moves = [];
+  if (!planPush(nx, ny, dx, dy, moves)) {
+    say("Something is blocking the way.");
+    return;
   }
-  if(obj?.type==="flag"){const f=document.createElement("div");f.className="entity flag";f.textContent="⚑";cell.appendChild(f)}
-  if(player.x===x&&player.y===y){const p=document.createElement("div");p.className="entity player";p.textContent="🐰";cell.appendChild(p)}
-  boardEl.appendChild(cell);
- }
+
+  history.push(cloneState());
+  for (const moveItem of moves) {
+    moveItem.item.x += dx;
+    moveItem.item.y += dy;
+  }
+  player = { x: nx, y: ny };
+  render();
+
+  const winningObject = entities.find((entity) =>
+    entity.x === player.x && entity.y === player.y && hasRule(entity.name, "WIN")
+  );
+  if (winningObject) {
+    winLevel();
+    return;
+  }
+
+  const rules = activeRules();
+  const summary = rules.map(([noun, property]) => `${noun} IS ${property}`).join("  ·  ");
+  say(summary || "No rules are active.");
 }
-function winLevel(){
- if(completed)return;completed=true;
- if(levelIndex<2){
-  say("Rule changed! Level complete. Loading the next puzzle…");
-  setTimeout(()=>makeLevel(levelIndex+1),900);
- }else{
-  $("gameWrap").classList.add("hidden");$("complete").classList.remove("hidden");
- }
+
+function say(message) {
+  $("status").textContent = message;
 }
-function undo(){if(history.length){restore(history.pop());say("Undid your last move.")}else say("Nothing to undo yet.")}
-document.addEventListener("keydown",e=>{
- const keys={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
- if(keys[e.key]){e.preventDefault();move(...keys[e.key])}
- if(e.key.toLowerCase()==="z")undo();
+
+function render() {
+  boardEl.innerHTML = "";
+  const rules = activeRules();
+  $("status").dataset.rules = rules.map((rule) => rule.join(" IS ")).join(" · ");
+
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      if (x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1) {
+        cell.classList.add("border-cell");
+        boardEl.appendChild(cell);
+        continue;
+      }
+
+      const entity = entityAt(x, y);
+      if (entity) {
+        const object = document.createElement("div");
+        object.className = `entity ${entity.name.toLowerCase()}-entity`;
+        if (entity.name === "WALL") {
+          object.setAttribute("aria-label", "Wall");
+        } else if (entity.name === "ROCK") {
+          object.textContent = "◆";
+          object.setAttribute("aria-label", "Rock");
+        } else if (entity.name === "CAKE") {
+          object.textContent = "🎂";
+          object.setAttribute("aria-label", "Cake");
+        }
+        cell.appendChild(object);
+      }
+
+      const word = wordAt(x, y);
+      if (word) {
+        const tile = document.createElement("div");
+        tile.className = `word ${word.text === "IS" ? "verb" : ["YOU", "STOP", "PUSH", "WIN"].includes(word.text) ? "property" : "noun"}`;
+        tile.textContent = word.text;
+        cell.appendChild(tile);
+      }
+
+      if (player.x === x && player.y === y) {
+        const rat = document.createElement("img");
+        rat.className = "entity player rat-sprite";
+        rat.src = "assets/rat.svg";
+        rat.alt = "Rat";
+        cell.appendChild(rat);
+      }
+
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function winLevel() {
+  if (completed) return;
+  completed = true;
+  say("Level complete!");
+  if (levelIndex < levels.length - 1) {
+    window.setTimeout(() => makeLevel(levelIndex + 1), 700);
+  } else {
+    $("gameWrap").classList.add("hidden");
+    $("complete").classList.remove("hidden");
+  }
+}
+
+function undo() {
+  if (completed) return;
+  if (history.length) {
+    restoreState(history.pop());
+    say("Move undone.");
+  } else {
+    say("There are no moves to undo.");
+  }
+}
+
+const keyDirections = {
+  ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
+  ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
+  ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
+  ArrowRight: [1, 0], d: [1, 0], D: [1, 0]
+};
+
+document.addEventListener("keydown", (event) => {
+  if (keyDirections[event.key]) {
+    event.preventDefault();
+    move(...keyDirections[event.key]);
+  }
+  if (event.key.toLowerCase() === "z") undo();
 });
-document.querySelectorAll(".move").forEach(b=>b.addEventListener("click",()=>{const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir];move(...d)}));
-$("undoBtn").addEventListener("click",undo);
-$("restartBtn").addEventListener("click",()=>{if(!$("gameWrap").classList.contains("hidden"))makeLevel(levelIndex)});
-$("startBtn").addEventListener("click",()=>{$("intro").classList.add("hidden");$("gameWrap").classList.remove("hidden");makeLevel(0)});
-$("playAgainBtn").addEventListener("click",()=>{$("complete").classList.add("hidden");$("gameWrap").classList.remove("hidden");makeLevel(0)});
-$("soundBtn").addEventListener("click",()=>{sound=!sound;$("soundBtn").textContent=`♪ Sound: ${sound?"on":"off"}`;$("soundBtn").setAttribute("aria-pressed",String(sound));say("Sound toggle is a visual placeholder for now.")});
+
+document.querySelectorAll(".move").forEach((button) => {
+  button.addEventListener("click", () => {
+    const directions = {
+      up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]
+    };
+    move(...directions[button.dataset.dir]);
+  });
+});
+
+$("undoBtn").addEventListener("click", undo);
+$("restartBtn").addEventListener("click", () => {
+  if (!$("gameWrap").classList.contains("hidden")) makeLevel(levelIndex);
+});
+$("startBtn").addEventListener("click", () => {
+  $("intro").classList.add("hidden");
+  $("gameWrap").classList.remove("hidden");
+  makeLevel(0);
+});
+$("playAgainBtn").addEventListener("click", () => {
+  $("complete").classList.add("hidden");
+  $("gameWrap").classList.remove("hidden");
+  makeLevel(0);
+});
