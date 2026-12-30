@@ -13,54 +13,54 @@ const levels = [
   {
     title: "Cross the wall",
     map: `
-      RAT  IS   YOU  .    wall .    .    .    .
-      .    .    .    .    wall .    .    .    .
-      .    .    .    .    wall .    CAKE IS   .
-      .    WALL IS   STOP wall .    .    .    .
-      .    .    .    .    wall .    .    WIN  .
-      .    .    .    .    wall .    .    .    .
-      .    rat  .    .    wall .    .    .    .
-      .    .    .    .    wall .    cake .    .
-      .    .    .    .    wall .    .    .    .`
-  },
-  {
-    title: "A different point of view",
-    map: `
-      WALL IS   STOP .    .    .    .    .    .
-      wall wall wall wall wall .    rock .    .
-      .    .    .    .    wall .    .    .    .
-      .    .    ROCK .    wall wall .    WIN  .
-      .    .    .    .    wall .    .    .    .
-      .    RAT  IS   YOU  wall .    .    .    .
-      .    .    .    .    wall CAKE IS   .    .
-      .    .    rat  .    wall .    .    .    .
-      .    .    .    .    wall .    .    .    cake`
+      RAT   IS    YOU   .     .     WALL  .     .     .
+      .     .     .     .     .     IS    .     .     .
+      .     .     .     .     .     STOP  .     .     .
+      .     .     .     rat   .     .     .     .     .
+      wall  wall  wall  wall  wall  wall  wall  wall  wall
+      .     .     .     .     .     .     .     .     .
+      .     .     .     CAKE  .     .     .     .     .
+      .     .     .     .     .     .     .     .     .
+      .     .     .     .     WIN   .     .     cake  .`
   },
   {
     title: "Bake a cake",
     map: `
-      RAT  IS   YOU  .    .    .    CAKE IS   WIN
-      .    .    .    .    .    wall wall wall wall
-      .    .    .    .    .    wall .    .    .
-      .    ROCK IS   STOP .    wall .    CAKE .
-      .    .    .    .    .    rock .    .    .
-      .    .    .    .    .    wall .    .    .
-      .    rat  .    .    .    wall wall wall wall
-      .    .    .    .    .    .    .    .    .
-      WALL IS   STOP .    .    .    .    .    .`
+      RAT   IS    YOU   .     .     .     CAKE  IS    WIN
+      .     .     .     .     .     wall  wall  wall  wall
+      .     .     .     .     .     rock  .     .     .
+      .     ROCK  .     .     .     wall  .     CAKE  .
+      .     IS    .     .     .     wall  .     .     .
+      .     STOP  .     .     .     wall  .     .     .
+      .     .     .     rat   .     wall  wall  wall  wall
+      .     .     .     .     .     .     .     .     .
+      WALL  IS    STOP  .     .     .     .     .     .`
+  },
+  {
+    title: "A different point of view",
+    map: `
+      WALL  IS    STOP  .     .     .     .     .     .
+      wall  wall  wall  wall  wall  .     .     .     .
+      .     .     .     .     wall  .     .     .     .
+      .     IS    ROCK  .     wall  CAKE  IS    .     .
+      .     .     .     .     wall  .     .     .     .
+      .     RAT   IS    YOU   wall  .     .     .     rock
+      .     .     .     rat   wall  .     .     .     .
+      .     .     .     .     wall  .     .     WIN   .
+      cake  .     .     .     wall  .     .     .     .`
   },
   {
     title: "One last rule",
     map: `
-      RAT  IS   YOU  .    .    wall .    .    .
-      .    .    .    .    .    wall .    .    .
-      .    .    .    LIANA .   wall .    .    .
-      .    .    .    .    .    wall .    .    .
-      WALL IS   STOP .    .    wall .    .    WIN
-      .    .    .    .    .    wall .    .    .
-      .    .    rat  .    .    wall .    .    .
-      .    .    .    .    .    wall .    .    .
-      .    .    .    .    .    wall .    .    .`
+      RAT   IS    YOU   .     .     wall  .     .     .
+      .     .     .     .     .     wall  .     .     .
+      .     .     .     LIANA .     wall  .     .     .
+      .     .     .     .     .     wall  .     .     .
+      WALL  IS    STOP  .     .     wall  .     .     .
+      .     .     .     .     .     wall  .     .     .
+      .     .     rat   .     .     wall  .     .     .
+      .     .     .     .     .     wall  .     .     .
+      .     .     .     .     .     wall  .     .     WIN`
   }
 ];
 
@@ -174,6 +174,8 @@ let levelIndex = 0;
 let state = { words: [], entities: [] };
 let history = [];
 let completed = false;
+let pieces = { words: [], entities: [] };
+let facing = 1;
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $("board");
@@ -183,7 +185,9 @@ function makeLevel(index) {
   levelIndex = index;
   history = [];
   completed = false;
+  facing = 1;
   state = parseLevel(levels[index]);
+  buildPieces();
   $("levelNumber").textContent = `LEVEL 0${index + 1}`;
   $("levelTitle").textContent = levels[index].title;
   $("levelCount").textContent = `${index + 1} / ${levels.length}`;
@@ -202,6 +206,7 @@ function move(dx, dy) {
     say(hasYou(state) ? "Something is blocking the way." : NOTHING_IS_YOU);
     return;
   }
+  if (dx) facing = dx;
   history.push(state);
   state = next;
   render();
@@ -225,41 +230,62 @@ function say(message) {
   $("status").textContent = message;
 }
 
-function render() {
+// Rows of assets/sprites.png. Each row holds three wobble frames.
+const SPRITES = [
+  "rat", "wall", "rock", "cake", "liana",
+  "RAT", "WALL", "ROCK", "CAKE", "LIANA", "IS", "YOU", "STOP", "PUSH", "WIN"
+];
+
+function setSprite(element, name) {
+  element.style.backgroundPositionY = `${SPRITES.indexOf(name) / (SPRITES.length - 1) * 100}%`;
+}
+
+// One page element per word and object, kept for the whole level so that
+// moves (and undo) slide instead of jumping.
+function buildPieces() {
   boardEl.innerHTML = "";
-  const is = ruleCheck(findRules(state));
-  const cells = [];
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    const cell = document.createElement("div");
-    cell.className = "cell";
-    boardEl.appendChild(cell);
-    cells.push(cell);
-  }
+  const make = () => {
+    const piece = document.createElement("div");
+    piece.className = "piece";
+    piece.appendChild(document.createElement("div")).className = "sprite";
+    boardEl.appendChild(piece);
+    return piece;
+  };
+  pieces = { words: state.words.map(make), entities: state.entities.map(make) };
+}
 
-  const images = { RAT: "assets/rat.svg", LIANA: "assets/heart.svg" };
-  const symbols = { ROCK: "◆", CAKE: "🎂", WALL: "" };
-  for (const { name, x, y } of state.entities) {
-    let object;
-    if (images[name]) {
-      object = document.createElement("img");
-      object.src = images[name];
-      object.alt = name;
-    } else {
-      object = document.createElement("div");
-      object.textContent = symbols[name];
-      object.setAttribute("aria-label", name);
+// Words that are part of a complete rule are lit; the rest are dimmed.
+function litWords() {
+  const at = (x, y) => state.words.find((word) => word.x === x && word.y === y);
+  const lit = new Set();
+  for (const word of state.words) {
+    if (!NOUNS.includes(word.text)) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const verb = at(word.x + dx, word.y + dy);
+      const end = at(word.x + 2 * dx, word.y + 2 * dy);
+      if (verb?.text === "IS" && end && end.text !== "IS") [word, verb, end].forEach((w) => lit.add(w));
     }
-    object.className = `entity ${name.toLowerCase()}-entity${is(name, "YOU") ? " is-you" : ""}`;
-    cells[y * SIZE + x].appendChild(object);
   }
+  return lit;
+}
 
-  for (const { text, x, y } of state.words) {
-    const tile = document.createElement("div");
-    const kind = text === "IS" ? "verb" : PROPERTIES.includes(text) ? "property" : "noun";
-    tile.className = `word ${kind}${text.length > 4 ? " long" : ""}`;
-    tile.textContent = text;
-    cells[y * SIZE + x].appendChild(tile);
-  }
+function render() {
+  const is = ruleCheck(findRules(state));
+  const lit = litWords();
+  const place = (piece, { x, y }, name) => {
+    piece.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+    setSprite(piece.firstChild, name);
+  };
+  state.words.forEach((word, i) => {
+    place(pieces.words[i], word, word.text);
+    pieces.words[i].className = `piece word${lit.has(word) ? "" : " dim"}`;
+  });
+  state.entities.forEach((entity, i) => {
+    place(pieces.entities[i], entity, entity.name.toLowerCase());
+    const you = is(entity.name, "YOU");
+    const flip = entity.name === "RAT" && facing < 0;
+    pieces.entities[i].className = `piece${you ? " is-you" : ""}${flip ? " flip" : ""}`;
+  });
 }
 
 function winLevel() {
@@ -281,7 +307,7 @@ function winLevel() {
 function confetti() {
   const box = $("confetti");
   box.innerHTML = "";
-  const colours = ["#f2c75c", "#d96b56", "#e58aa0", "#8fb3a0", "#b79ac4"];
+  const colours = ["#ffdf5e", "#ff5f86", "#f0508c", "#8fae3c", "#7fd1d8"];
   for (let i = 0; i < 60; i++) {
     const bit = document.createElement("i");
     bit.style.left = `${Math.random() * 100}%`;
@@ -342,3 +368,5 @@ function start() {
 }
 $("startBtn").addEventListener("click", start);
 $("playAgainBtn").addEventListener("click", start);
+
+document.querySelectorAll("[data-sprite]").forEach((element) => setSprite(element, element.dataset.sprite));
